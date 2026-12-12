@@ -1,0 +1,20 @@
+groups:
+  - name: vehicle_telemetry_alerts
+    rules:
+      - alert: VehicleEngineOverheating
+        expr: vehicle_engine_temperature_celsius > 115
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical Engine Overheat on {{ $labels.vehicle_id }}"
+          description: "Vehicle {{ $labels.vehicle_id }} engine temperature reached {{ $value }}°C."
+
+      - alert: HighMaintenanceRiskScore
+        expr: vehicle_maintenance_risk_score >= 60
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Predictive Maintenance Risk ({{ $labels.vehicle_id }})"
+          description: "Risk score is {{ $value }}/100."

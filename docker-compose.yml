@@ -1,0 +1,48 @@
+services:
+  telemetry-api:
+    build:
+      context: ./services/telemetry-api
+    container_name: telemetry-api
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  simulator:
+    build:
+      context: ./services/simulator
+    container_name: vehicle-simulator
+    environment:
+      - TELEMETRY_API_URL=http://telemetry-api:8000/api/v1/telemetry
+      - NUM_VEHICLES=10
+      - INTERVAL_SECONDS=2
+    depends_on:
+      telemetry-api:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - telemetry-api
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus

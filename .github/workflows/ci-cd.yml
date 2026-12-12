@@ -1,0 +1,58 @@
+﻿name: Vehicle Telemetry CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-lint:
+    name: Run Pytest Unit & API Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          cd services/telemetry-api
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Pytest
+        run: |
+          cd services/telemetry-api
+          pytest -v
+
+  build-and-security-scan:
+    name: Docker Build & Trivy Vulnerability Scan
+    needs: test-and-lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Telemetry API Docker Image
+        run: docker build -t telemetry-api:${{ github.sha }} ./services/telemetry-api
+
+      - name: Build Simulator Docker Image
+        run: docker build -t vehicle-simulator:${{ github.sha }} ./services/simulator
+
+      - name: Run Trivy Vulnerability Scanner on Telemetry API
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: "telemetry-api:${{ github.sha }}"
+          format: "table"
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+
+      - name: Validate Kubernetes Manifests
+        run: |
+          kubectl apply --dry-run=client -f k8s/

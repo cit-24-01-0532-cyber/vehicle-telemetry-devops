@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vehicle-simulator
+  namespace: vehicle-telemetry
+  labels:
+    app: vehicle-simulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vehicle-simulator
+  template:
+    metadata:
+      labels:
+        app: vehicle-simulator
+    spec:
+      containers:
+        - name: simulator
+          image: vehicle-telemetry-devops-simulator:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: simulator-config
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "150m"
+              memory: "128Mi"
