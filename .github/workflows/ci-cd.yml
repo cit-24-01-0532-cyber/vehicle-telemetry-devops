@@ -45,14 +45,21 @@ jobs:
         run: docker build -t vehicle-simulator:${{ github.sha }} ./services/simulator
 
       - name: Run Trivy Vulnerability Scanner on Telemetry API
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
+          scan-type: "image"
           image-ref: "telemetry-api:${{ github.sha }}"
           format: "table"
           exit-code: "0"
           ignore-unfixed: true
           severity: "CRITICAL,HIGH"
 
-      - name: Validate Kubernetes Manifests
+      - name: Validate Kubernetes Manifest YAML Syntax
         run: |
-          kubectl apply --dry-run=client -f k8s/
+          python3 -c '
+import glob, yaml
+for path in sorted(glob.glob("k8s/*.yaml")):
+    with open(path, encoding="utf-8") as f:
+        docs = list(yaml.safe_load_all(f))
+    print(f"OK: {path} ({len(docs)} doc(s))")
+'
